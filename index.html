@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="format-detection" content="telephone=no">
-<meta http-equiv="Content-Security-Policy" content="default-src &#x27;none&#x27;; script-src &#x27;sha256-BWOAFpMpwh9t6zSdm7tS3gEX3ohqrH/QLBOI87ngfWE=&#x27;; style-src &#x27;unsafe-inline&#x27;; img-src &#x27;self&#x27; blob: data:; media-src blob:; font-src data:; connect-src &#x27;self&#x27;; manifest-src &#x27;self&#x27;; worker-src &#x27;self&#x27;; base-uri &#x27;none&#x27;; form-action &#x27;none&#x27;">
+<meta http-equiv="Content-Security-Policy" content="default-src &#x27;none&#x27;; script-src &#x27;sha256-1XUzwUBaAaU8bTy9WaHXOET7jUJUB7z3n0jJ183Ad+Y=&#x27;; style-src &#x27;unsafe-inline&#x27;; img-src &#x27;self&#x27; blob: data:; media-src blob:; font-src data:; connect-src &#x27;self&#x27;; manifest-src &#x27;self&#x27;; worker-src &#x27;self&#x27;; base-uri &#x27;none&#x27;; form-action &#x27;none&#x27;">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icono-180.png">
 <link rel="icon" type="image/png" href="icono-192.png">
@@ -682,7 +682,7 @@ function inicio(p) {
     if (!pases.length || document.hidden) return; marcos[i]?.classList.remove('ve'); pts.children[i]?.classList.remove('ve'); i = (i + 1) % pases.length;
     marcos[i] ??= caja.appendChild(foto(pases[i], { grande: true, ya: true })); requestAnimationFrame(() => marcos[i].classList.add('ve')); pts.children[i].classList.add('ve');
   };
-  const eps = P.episodios.map(n => ({ ...T.episodios.find(e => e.n === n), ...S1().episodios?.[n] }));
+  const eps = P.episodios.map(n => ({ ...T.episodios.find(e => e.n === n), ...S1().episodios?.[n] })).map((e, i) => ({ ...e, num: i + 1 }));
   const acc = (ic, t, f, cl = 'vela') => h('button.bt.' + cl, { onclick: f }, ico(ic), t);
   const album0 = () => album(P.recuerdos);
   ve('inicio',
@@ -695,7 +695,7 @@ function inicio(p) {
       h('section.bloque', null, h('div.titulo-l', null, h('h2', null, 'Nuestros recuerdos'), h('button', { onclick: album0 }, 'Ver todos')), h('div.tira', null, elige(P.recuerdos, 12).map((f, k, l) => h('button', { 'aria-label': 'Abrir recuerdo ' + (k + 1), onclick: () => visor(l, k) }, foto(f))))),
       h('section.bloque.dobles', null,
         h('button.invita', { onclick: arbol }, dibujo(ARBOLITO), h('h2', null, 'Nuestro árbol de recuerdos'), h('p', null, 'Cada esfera guarda una foto y un mensaje.')),
-        h('button.invita.r', { onclick: () => razones(P.razones) }, ico('corazon', ''), h('h2', null, 'Descubre por qué te amo'), h('p', null, 'Una razón distinta cada vez.'))),
+        h('button.invita.r', { onclick: () => razones(P.razones) }, ico('corazon', ''), h('h2', null, voz2('Descubre por qué te amo', 'Descubran por qué las amo')), h('p', null, 'Una razón distinta cada vez.'))),
       h('section.cierre-n', null, h('h2', null, 'Queda una última sorpresa'), h('button.bt.oro', { onclick: () => final() }, ico('regalo'), 'Abrirla'))));
   pasa(); const reloj = setInterval(pasa, 6500); limpia.push(() => clearInterval(reloj));
   muestraMusica(); sonido.pon(P.musica, !sonido.a.paused || !sonido.pista);
@@ -726,7 +726,7 @@ function contadores(cuales, p) {
 /* Episodios */
 function listaEpisodios(eps) {
   const lista = h('ol.episodios'), grupos = [['Todos', () => true], ['Los tres', e => e.de === 'familia'], [S1().sobre || T.perfiles.uno.nombre, e => e.de === 'uno'], [S1().sobre || T.perfiles.dos.nombre, e => e.de === 'dos']].filter(([, f]) => eps.some(f));
-  const pinta = f => { const v = guarda.lee('vistos', []); lista.replaceChildren(...eps.filter(f).map(e => h('li' + (v.includes(e.n) ? '.visto' : ''), null, h('button', { onclick: () => cine(eps, eps.indexOf(e)) }, h('span.num', null, String(e.n).padStart(2, '0')), foto(elige([e.mini || e.fotos[0]], 1)[0], { clase: 'mini' }), h('div', null, h('h3', null, e.titulo), h('p', null, e.desc)))))); };
+  const pinta = f => { const v = guarda.lee('vistos', []); lista.replaceChildren(...eps.filter(f).map(e => h('li' + (v.includes(e.n) ? '.visto' : ''), null, h('button', { onclick: () => cine(eps, eps.indexOf(e)) }, h('span.num', null, String(e.num).padStart(2, '0')), foto(elige([e.mini || e.fotos[0]], 1)[0], { clase: 'mini' }), h('div', null, h('h3', null, e.titulo), h('p', null, e.desc)))))); };
   const bts = grupos.map(([n, f], i) => h('button', { 'aria-pressed': String(!i), onclick: ev => { bts.forEach(b => b.setAttribute('aria-pressed', String(b === ev.currentTarget))); pinta(f); } }, n));
   pinta(grupos[0][1]); return h('section.bloque', null, h('h2', null, 'Episodios'), h('div.filtros', { role: 'group', 'aria-label': 'Filtrar episodios' }, bts), lista);
 }
@@ -741,8 +741,8 @@ function cine(eps, cual, seguido) {
   function episodio(k) {
     const s = ++ses; cual = k; ep = eps[k]; i = -1; detiene(false); $('.fin-ep', c.e)?.remove(); $('.titular', c.e)?.remove(); lienzo.replaceChildren();
     const fs = elige(ep.fotos, ep.textos.length, ep.n); planos = ep.textos.map((t, j) => ({ t, f: fs.length ? fs[j % fs.length] : null, e: null })); if (planos[0].f && !planos[0].f.hueco) recurso(planos[0].f.gran).catch(() => {});
-    avance.replaceChildren(...planos.map(() => h('i'))); rot.replaceChildren(h('b', null, ep.titulo), 'Episodio ' + ep.n);
-    const tit = h('div.titular', null, h('span', null, 'Episodio ' + ep.n), h('h2.may', null, ep.titulo)); c.e.append(tit); sonido.campana([0, 7, 12], .14, 440, .035);
+    avance.replaceChildren(...planos.map(() => h('i'))); rot.replaceChildren(h('b', null, ep.titulo), 'Episodio ' + ep.num);
+    const tit = h('div.titular', null, h('span', null, 'Episodio ' + ep.num), h('h2.may', null, ep.titulo)); c.e.append(tit); sonido.campana([0, 7, 12], .14, 440, .035);
     setTimeout(() => { tit.remove(); if (c.vivo && s === ses && i === -1) plano(0); }, quieto ? 1600 : 3800);
   }
   function plano(n) {
@@ -758,7 +758,7 @@ function cine(eps, cual, seguido) {
   function fin() {
     guarda.pon('vistos', [...new Set([...guarda.lee('vistos', []), ep.n])]); const s = eps[cual + 1]; [...avance.children].forEach(b => { b.className = 'ido'; });
     const ir = () => { clearTimeout(turno); episodio(cual + 1); }, pan = h('div.fin-ep');
-    if (s) pan.append(foto(elige([s.mini || s.fotos[0]], 1)[0], { ya: true, clase: 'mini' }), h('p', null, 'Siguiente episodio'), h('h2', null, s.titulo), h('button.bt.oro', { onclick: ir }, ico('play'), 'Ver el episodio ' + s.n), h('button.bt.fino', { onclick: () => c.cierra() }, 'Volver al inicio'));
+    if (s) pan.append(foto(elige([s.mini || s.fotos[0]], 1)[0], { ya: true, clase: 'mini' }), h('p', null, 'Siguiente episodio'), h('h2', null, s.titulo), h('button.bt.oro', { onclick: ir }, ico('play'), 'Ver el episodio ' + s.num), h('button.bt.fino', { onclick: () => c.cierra() }, 'Volver al inicio'));
     else pan.append(ico('corazon', 'estrella'), h('h2', null, 'Y todavía queda una última sorpresa'), h('button.bt.oro', { onclick: () => { c.cierra(); final(); } }, ico('regalo'), 'Abrirla'), h('button.bt.fino', { onclick: () => c.cierra() }, 'Volver al inicio'));
     c.e.append(pan); $('button', pan).focus({ preventScroll: true }); if (s && seguido) turno = setTimeout(() => c.vivo && pan.isConnected && ir(), 6000);
   }
