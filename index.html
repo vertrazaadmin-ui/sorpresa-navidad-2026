@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="format-detection" content="telephone=no">
-<meta http-equiv="Content-Security-Policy" content="default-src &#x27;none&#x27;; script-src &#x27;sha256-PzLop2Ys6L9R/WzupSmV6nOEqTVCg6YhhkgXcD4EgjM=&#x27;; style-src &#x27;unsafe-inline&#x27;; img-src &#x27;self&#x27; blob: data:; media-src blob:; font-src data:; connect-src &#x27;self&#x27;; manifest-src &#x27;self&#x27;; worker-src &#x27;self&#x27;; base-uri &#x27;none&#x27;; form-action &#x27;none&#x27;">
+<meta http-equiv="Content-Security-Policy" content="default-src &#x27;none&#x27;; script-src &#x27;sha256-BWOAFpMpwh9t6zSdm7tS3gEX3ohqrH/QLBOI87ngfWE=&#x27;; style-src &#x27;unsafe-inline&#x27;; img-src &#x27;self&#x27; blob: data:; media-src blob:; font-src data:; connect-src &#x27;self&#x27;; manifest-src &#x27;self&#x27;; worker-src &#x27;self&#x27;; base-uri &#x27;none&#x27;; form-action &#x27;none&#x27;">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icono-180.png">
 <link rel="icon" type="image/png" href="icono-192.png">
@@ -365,7 +365,7 @@ body[data-perfil=dos] .naipe .dorso{background:radial-gradient(circle at 50% 40%
 <body data-perfil="familia">
 <div class="ambiente" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
 <canvas id="cielo" aria-hidden="true"></canvas>
-<main id="app"><section class="escena carga activa" id="v-carga"><div class="latido"></div><p id="aviso" role="status">Preparando su sorpresa…</p></section></main>
+<main id="app"><section class="escena carga activa" id="v-carga"><div class="latido"></div><p id="aviso" role="status">Preparando la sorpresa…</p></section></main>
 <div id="capas"></div>
 <div id="reproductor" hidden></div>
 <noscript><p style="padding:2rem;text-align:center">Este regalo necesita JavaScript para abrirse.</p></noscript>
@@ -469,7 +469,7 @@ async function carga() {
   };
   for (const c of [leeEnlace().clave, guarda.lee('clave')]) if (c) { try { return await prueba(c); } catch { /* clave equivocada */ } }
   // Sin clave: el regalo permanece cerrado.
-  const zona = $('#v-carga'); zona.replaceChildren(ico('regalo', 'estrella'), h('p', { role: 'status' }, 'Este regalo está cerrado. Se abre al escanear el código QR de su tarjeta.'));
+  const zona = $('#v-carga'); zona.replaceChildren(ico('regalo', 'estrella'), h('p', { role: 'status' }, 'Este regalo está cerrado. Se abre al escanear el código QR de la tarjeta.'));
   if (globalThis.FRASE) return new Promise(ok => {
     const campo = h('input', { type: 'text', id: 'frase', autocomplete: 'off', autocapitalize: 'none', 'aria-label': 'Frase familiar', placeholder: 'O escriban la frase familiar' });
     zona.append(h('form', { onsubmit: async e => {
@@ -534,7 +534,7 @@ const cielo = (() => {
 /* ───────── Sonido ───────── */
 const sonido = (() => {
   const a = new Audio(); a.loop = true; a.preload = 'auto'; a.setAttribute('playsinline', '');
-  let ctx, vol = guarda.lee('vol', .7), mudo = false, bajo = false, sube, pista = null, quiere = false, turno = 0;
+  let ctx, vol = guarda.lee('vol', .7), mudo = false, bajo = false, sube, pista = null, quiere = false, apagada = false, turno = 0;
   a.volume = .5; const fijo = a.volume !== .5; // iPhone: el volumen solo se cambia con los botones del teléfono
   if (fijo) document.body.classList.add('sin-volumen');
   const oyentes = []; const cambia = () => oyentes.forEach(f => f());
@@ -545,21 +545,22 @@ const sonido = (() => {
   const S = {
     a, fijo, get mudo() { return mudo; }, get vol() { return vol; }, get pista() { return pista; }, oye(f) { oyentes.push(f); },
     /** Debe llamarse dentro de un toque: despierta el audio del teléfono. */
-    despierta() { try { ctx ??= new (window.AudioContext || window.webkitAudioContext)(); ctx.resume(); } catch { /* sin Web Audio */ } if (pista && a.paused) { quiere = true; a.play().then(() => rampa(1600)).catch(() => {}); } else if (!pista) { a.src = URL.createObjectURL(new Blob([deB64('UklGRiwAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQgAAACAgICAgICAgA==')], { type: 'audio/wav' })); a.play().catch(() => {}); } },
+    despierta() { try { ctx ??= new (window.AudioContext || window.webkitAudioContext)(); ctx.resume(); } catch { /* sin Web Audio */ } if (apagada) return; if (pista && a.paused) { quiere = true; a.play().then(() => rampa(1600)).catch(() => {}); } else if (!pista) { a.src = URL.createObjectURL(new Blob([deB64('UklGRiwAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQgAAACAgICAgICAgA==')], { type: 'audio/wav' })); a.play().catch(() => {}); } },
+    vuelve() { apagada = false; },
     async pon(id, toca = true) {
       const p = D.musica.find(m => m.id === id); if (!p) return; const yo = ++turno;
       if (pista !== p) { const u = await recurso(p.id).catch(() => null); if (!u || yo !== turno) return; pista = p; if (!fijo) a.volume = 0; a.src = u; }
-      cambia(); if (toca) { quiere = true; try { await a.play(); rampa(1600); } catch { quiere = false; cambia(); } }
+      cambia(); if (toca && !apagada) { const suena = quiere && !a.paused; quiere = true; try { await a.play(); if (!suena) rampa(1600); } catch { quiere = false; cambia(); } }
     },
     async prepara(id) { const p = D.musica.find(m => m.id === id), u = p && await recurso(id).catch(() => null); if (u && !pista) { pista = p; if (!fijo) a.volume = 0; a.src = u; cambia(); } },
-    alterna() { if (a.paused) { quiere = true; a.play().then(() => rampa(400)).catch(() => {}); } else { quiere = false; a.pause(); } },
+    alterna() { if (a.paused) { apagada = false; quiere = true; a.play().then(() => rampa(400)).catch(() => {}); } else { apagada = true; quiere = false; a.pause(); } },
     sigue() { const i = D.musica.indexOf(pista); S.pon(D.musica[(i + 1) % D.musica.length].id); },
     volumen(v) { vol = v; mudo = v === 0; guarda.pon('vol', v || .5); clearInterval(sube); a.muted = mudo; if (!fijo) a.volume = meta(); cambia(); },
     calla(si = !mudo) { mudo = si; rampa(250); cambia(); },
     baja(si) { bajo = si; if (fijo) { if (si) a.pause(); else if (quiere) a.play().catch(() => {}); } else rampa(500); },
-    /** Campanillas discretas, creadas al momento. */
+    /** Campanillas discretas: nunca suenan encima de la canción. */
     campana(notas = [0], paso = .09, f0 = 880, g = .05) {
-      if (!ctx || mudo) return; const t0 = ctx.currentTime + .01;
+      if (!ctx || mudo || quiere || !a.paused) return; const t0 = ctx.currentTime + .01;
       notas.forEach((n, i) => [1, 2.76, 5.4].forEach((p, j) => { const o = ctx.createOscillator(), v = ctx.createGain(), t = t0 + i * paso; o.frequency.value = f0 * 2 ** (n / 12) * p; v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(g * vol / (1 + j * 3), t + .006); v.gain.exponentialRampToValueAtTime(.0001, t + 1.5 / (1 + j)); o.connect(v).connect(ctx.destination); o.start(t); o.stop(t + 1.6); }));
     }
   };
@@ -600,7 +601,7 @@ function foto(f, { grande, ya, clase = '', video } = {}) {
     const v = h('video', { playsinline: true, preload: 'auto', 'aria-label': f.pie || 'Video familiar' }); v.muted = video !== 'sonido'; if (video === 'sonido') v.controls = true;
     e.append(v); v.addEventListener('loadeddata', () => v.classList.add('lista')); recurso(f.v).then(u => { v.src = u; }); e._video = v; return e;
   }
-  const i = h('img', { alt: f.pie || 'Fotografía: ' + T.album[f.g], decoding: 'async', draggable: 'false', css: { 'object-position': `${f.fx ?? 50}% ${f.fy ?? 38}%` } });
+  const i = h('img', { alt: f.pie || 'Fotografía: ' + T.album[f.tb?.[0] || f.g], decoding: 'async', draggable: 'false', css: { 'object-position': `${f.fx ?? 50}% ${f.fy ?? 38}%` } });
   e._carga = () => { e._carga = null; recurso(grande ? f.gran : f.mini).then(u => { i.onload = () => i.classList.add('lista'); i.src = u; }).catch(() => e.classList.add('sin')); };
   e.append(i); if (f.v) e.classList.add('video-m');
   if (ya || !mira) e._carga(); else mira.observe(e);
@@ -609,6 +610,9 @@ function foto(f, { grande, ya, clase = '', video } = {}) {
 
 /* ───────── Escenas y capas ───────── */
 let perfil = 'familia', escena = 'carga', limpia = [];
+/** Lo que cambia en la historia de una sola persona. */
+const S1 = () => T.solo?.[perfil] || {};
+const voz2 = (tu, ustedes) => perfil === 'familia' ? ustedes : tu;
 function ve(id, ...hijos) {
   limpia.forEach(f => f()); limpia = [];
   $('.escena.activa')?.remove(); escena = id;
@@ -617,7 +621,7 @@ function ve(id, ...hijos) {
 }
 const pila = []; let guardia = false;
 function empuja() { if (guardia) return; try { history.pushState({ g: 1 }, '', location.href); guardia = true; } catch { /* marco restringido */ } }
-addEventListener('popstate', () => { guardia = false; if (pila.length) { pila.at(-1).cierra(); if (pila.length) empuja(); } else if (escena === 'inicio') { perfiles(); } });
+addEventListener('popstate', () => { guardia = false; if (pila.length) { pila.at(-1).cierra(); if (pila.length) empuja(); } else if (escena === 'inicio' && !arranque) { perfiles(); } });
 function capa(clase, etiqueta, alCerrar) {
   const antes = document.activeElement, e = h('div.capa' + clase, { role: 'dialog', 'aria-modal': 'true', 'aria-label': etiqueta, tabindex: '-1' });
   const c = { e, vivo: true, cierra() { if (!c.vivo) return; c.vivo = false; pila.splice(pila.indexOf(c), 1); alCerrar?.(); e.classList.add('sale'); setTimeout(() => e.remove(), 300); if (!pila.length) { document.body.classList.remove('quieto'); cielo.arriba(false); cielo.tema(perfil); $('#reproductor').classList.remove('oculto'); } antes?.focus?.({ preventScroll: true }); } };
@@ -644,7 +648,7 @@ function misterio(directo) {
     await espera(quieto ? 50 : 900); boton.classList.add('ver'); listo = true;
   })();
   async function abrir() {
-    if (hecho) return; hecho = true; sonido.despierta(); sonido.pon(principal()); sonido.campana([0, 4, 7, 12, 16, 19], .11, 523);
+    if (hecho) return; hecho = true; sonido.vuelve(); sonido.despierta(); sonido.pon(principal());
     regalo.classList.add('abre'); boton.style.visibility = 'hidden';
     const r = regalo.getBoundingClientRect(); cielo.chispas(r.left + r.width / 2, r.top + r.height * .4, 110, 9);
     const l = h('div.rayo.ya'); document.body.append(l); setTimeout(() => l.remove(), 2700);
@@ -654,9 +658,9 @@ function misterio(directo) {
 /* Escena 2: introducción cinematográfica (unos 8 segundos) */
 async function intro(directo) {
   const I = T.intro, t = [3000, 3900, 4600], corre = { vivo: true }, sale = () => { if (corre.vivo) { corre.vivo = false; entra(directo); } };
-  const c1 = h('div.cuadro', { css: { '--d': t[0] + 'ms' } }, ico('estrella', 'estrella'), h('p.n.may', null, I.presenta), h('p.p', null, I.presenta2));
+  const c1 = h('div.cuadro', { css: { '--d': t[0] + 'ms' } }, ico('estrella', 'estrella'), h('p.n.may', null, S1().presenta || I.presenta), h('p.p', null, I.presenta2));
   const c2 = h('div.cuadro', { css: { '--d': t[1] + 'ms' } }, h('h1.may', null, I.titulo), h('p.p', null, I.sub));
-  const c3 = h('div.cuadro', { css: { '--d': t[2] + 'ms' } }, h('h2.may', null, I.navidad), h('p.pareja-n.may', null, ico('corazon', 'corazon'), h('span', null, I.nombres.join(' & ')), ico('corazon', 'corazon')));
+  const c3 = h('div.cuadro', { css: { '--d': t[2] + 'ms' } }, h('h2.may', null, I.navidad), h('p.pareja-n.may', null, ico('corazon', 'corazon'), h('span', null, (S1().nombres || I.nombres).join(' & ')), ico('corazon', 'corazon')));
   ve('intro', c1, c2, c3, h('button.bt.vela.omitir', { onclick: sale }, 'Omitir', ico('salta')));
   for (const [i, c] of [c1, c2, c3].entries()) { if (!corre.vivo) return; c.classList.add('ya'); if (i === 1) sonido.campana([0, 7, 12, 19], .16, 392); if (i === 2) cielo.chispas(innerWidth / 2, innerHeight * .5, 60, 6); await espera(t[i] - 150); }
   sale();
@@ -678,13 +682,13 @@ function inicio(p) {
     if (!pases.length || document.hidden) return; marcos[i]?.classList.remove('ve'); pts.children[i]?.classList.remove('ve'); i = (i + 1) % pases.length;
     marcos[i] ??= caja.appendChild(foto(pases[i], { grande: true, ya: true })); requestAnimationFrame(() => marcos[i].classList.add('ve')); pts.children[i].classList.add('ve');
   };
-  const eps = P.episodios.map(n => T.episodios.find(e => e.n === n));
+  const eps = P.episodios.map(n => ({ ...T.episodios.find(e => e.n === n), ...S1().episodios?.[n] }));
   const acc = (ic, t, f, cl = 'vela') => h('button.bt.' + cl, { onclick: f }, ico(ic), t);
   const album0 = () => album(P.recuerdos);
   ve('inicio',
-    h('div.cabeza', null, h('span.marca', null, T.titulo_pestana), h('button.red.v', { 'aria-label': 'Cambiar de perfil', onclick: perfiles }, ico('gente'))),
+    h('div.cabeza', null, h('span.marca', null, T.titulo_pestana), arranque ? null : h('button.red.v', { 'aria-label': 'Cambiar de perfil', onclick: perfiles }, ico('gente'))),
     h('header.portada', null, caja, h('div.cartel', null, pts, h('p.serie', null, P.serie), h('h1.may', null, P.titulo), h('ul.ficha', null, P.ficha.map(t => h('li', null, t))),
-      h('div.acciones', null, acc('play', P.reproducir, () => cine(eps, 0, true), 'oro'), acc('sobre', 'Leer mi carta', () => carta(P.cartas)), acc('camara', 'Nuestros recuerdos', album0), h('button.bt.vela', { css: { 'grid-column': '1/-1' }, onclick: () => final() }, ico('regalo'), 'Una última sorpresa')))),
+      h('div.acciones', null, acc('play', P.reproducir, () => cine(eps, 0, true), 'oro'), acc('sobre', P.cartas.length > 1 ? 'Leer las cartas' : 'Leer mi carta', () => carta(P.cartas)), acc('camara', 'Nuestros recuerdos', album0), h('button.bt.vela', { css: { 'grid-column': '1/-1' }, onclick: () => final() }, ico('regalo'), 'Una última sorpresa')))),
     h('div.cuerpo', null,
       h('section', null, h('p.sinopsis', null, P.sinopsis), h('div.detalles', null, P.detalles.map(([a, b]) => h('p', null, a + ': ', h('b', null, b))))),
       contadores(P.fechas, p), listaEpisodios(eps),
@@ -692,8 +696,7 @@ function inicio(p) {
       h('section.bloque.dobles', null,
         h('button.invita', { onclick: arbol }, dibujo(ARBOLITO), h('h2', null, 'Nuestro árbol de recuerdos'), h('p', null, 'Cada esfera guarda una foto y un mensaje.')),
         h('button.invita.r', { onclick: () => razones(P.razones) }, ico('corazon', ''), h('h2', null, 'Descubre por qué te amo'), h('p', null, 'Una razón distinta cada vez.'))),
-      h('section.cierre-n', null, p === 'familia' ? [h('h2', null, 'Queda una última sorpresa'), h('button.bt.oro', { onclick: () => final() }, ico('regalo'), 'Abrirla')]
-        : [h('h2', null, 'Esta historia sigue con los tres'), h('button.bt.oro', { onclick: () => { inicio('familia'); } }, ico('gente'), 'Ver nuestra historia')])));
+      h('section.cierre-n', null, h('h2', null, 'Queda una última sorpresa'), h('button.bt.oro', { onclick: () => final() }, ico('regalo'), 'Abrirla'))));
   pasa(); const reloj = setInterval(pasa, 6500); limpia.push(() => clearInterval(reloj));
   muestraMusica(); sonido.pon(P.musica, !sonido.a.paused || !sonido.pista);
 }
@@ -722,7 +725,7 @@ function contadores(cuales, p) {
 
 /* Episodios */
 function listaEpisodios(eps) {
-  const lista = h('ol.episodios'), grupos = [['Todos', () => true], ['Los tres', e => e.de === 'familia'], [T.perfiles.uno.nombre, e => e.de === 'uno'], [T.perfiles.dos.nombre, e => e.de === 'dos']].filter(([, f]) => eps.some(f));
+  const lista = h('ol.episodios'), grupos = [['Todos', () => true], ['Los tres', e => e.de === 'familia'], [S1().sobre || T.perfiles.uno.nombre, e => e.de === 'uno'], [S1().sobre || T.perfiles.dos.nombre, e => e.de === 'dos']].filter(([, f]) => eps.some(f));
   const pinta = f => { const v = guarda.lee('vistos', []); lista.replaceChildren(...eps.filter(f).map(e => h('li' + (v.includes(e.n) ? '.visto' : ''), null, h('button', { onclick: () => cine(eps, eps.indexOf(e)) }, h('span.num', null, String(e.n).padStart(2, '0')), foto(elige([e.mini || e.fotos[0]], 1)[0], { clase: 'mini' }), h('div', null, h('h3', null, e.titulo), h('p', null, e.desc)))))); };
   const bts = grupos.map(([n, f], i) => h('button', { 'aria-pressed': String(!i), onclick: ev => { bts.forEach(b => b.setAttribute('aria-pressed', String(b === ev.currentTarget))); pinta(f); } }, n));
   pinta(grupos[0][1]); return h('section.bloque', null, h('h2', null, 'Episodios'), h('div.filtros', { role: 'group', 'aria-label': 'Filtrar episodios' }, bts), lista);
@@ -767,7 +770,7 @@ function album(grupos) {
   const c = capa('.luz-capa', 'Nuestros recuerdos', () => {}), zona = h('div.rejilla'), rueda = h('div.rueda'); let actual = 'todo';
   const favs = () => guarda.lee('favoritos', []), nombres = [['todo', 'Todas'], ...grupos.filter(g => D.fotos.some(f => f.g === g) || D.espacios).map(g => [g, T.album[g]]), ['fav', 'Favoritas']];
   const lista = () => { const t = elige(grupos, 400); return actual === 'todo' ? t : actual === 'fav' ? elige(Object.keys(G), 400).filter(f => favs().includes(f.id)) : G[actual]; };
-  const pinta = () => { const l = lista(), fv = favs(); zona.replaceChildren(...l.map((f, i) => h('button', { 'aria-label': (f.pie || 'Fotografía') + ', ' + (i + 1) + ' de ' + l.length, onclick: () => visor(l, i, pinta) }, foto(f, { clase: 'mini' }), fv.includes(f.id) ? ico('corazon', 'fav') : null))); if (!l.length) zona.replaceChildren(h('p.vacio', { css: { 'grid-column': '1/-1' } }, 'Aquí aparecerán las fotos que marquen con el corazón.')); };
+  const pinta = () => { const l = lista(), fv = favs(); zona.replaceChildren(...l.map((f, i) => h('button', { 'aria-label': (f.pie || 'Fotografía') + ', ' + (i + 1) + ' de ' + l.length, onclick: () => visor(l, i, pinta) }, foto(f, { clase: 'mini' }), fv.includes(f.id) ? ico('corazon', 'fav') : null))); if (!l.length) zona.replaceChildren(h('p.vacio', { css: { 'grid-column': '1/-1' } }, voz2('Aquí aparecerán las fotos que marques con el corazón.', 'Aquí aparecerán las fotos que marquen con el corazón.'))); };
   const bts = nombres.map(([k, n]) => h('button', { 'aria-pressed': String(k === actual), onclick: () => { actual = k; bts.forEach((b, j) => b.setAttribute('aria-pressed', String(nombres[j][0] === k))); pinta(); } }, n));
   rueda.append(h('div.filtros', { role: 'group', 'aria-label': 'Álbumes' }, bts), zona); c.e.append(barra('Nuestros recuerdos', c), rueda); pinta();
 }
@@ -823,13 +826,14 @@ function dibujaArbol() {
 const ARBOLITO = `<svg viewBox="20 10 360 600" aria-hidden="true">${dibujaArbol()}</svg>`.replace(/id="(va|es|b.)"/g, 'id="m$1"').replace(/url\(#/g, 'url(#m');
 const LUGARES = [[200, 146], [172, 262], [233, 254], [131, 366], [272, 360], [96, 460], [184, 444], [300, 458], [66, 556], [196, 532], [330, 556], [201, 338], [246, 440], [264, 540]];
 function arbol() {
+  const ESF = S1().esferas || T.esferas;
   const c = capa('.luz-capa', 'Árbol de recuerdos'); cielo.arriba(true); $('#reproductor').classList.add('oculto');
-  const s = dibujo(`<svg class="arbol" viewBox="0 0 400 624" role="group" aria-label="Árbol navideño con ${T.esferas.length} esferas">${dibujaArbol()}</svg>`), vistas = new Set(), pista = h('p.pista-a', { 'aria-live': 'polite' }, 'Toquen las esferas: cada una guarda un recuerdo.');
-  T.esferas.slice(0, LUGARES.length).forEach((E, i) => {
+  const s = dibujo(`<svg class="arbol" viewBox="0 0 400 624" role="group" aria-label="Árbol navideño con ${ESF.length} esferas">${dibujaArbol()}</svg>`), vistas = new Set(), pista = h('p.pista-a', { 'aria-live': 'polite' }, voz2('Toca', 'Toquen') + ' las esferas: cada una guarda un recuerdo.');
+  ESF.slice(0, LUGARES.length).forEach((E, i) => {
     const [x, y] = LUGARES[i], col = 'ropv'[i % 4], g = dibujo(`<svg><g class="esf" tabindex="0" role="button" aria-label="Esfera ${i + 1}"><circle cx="${x}" cy="${y}" r="29" fill="transparent"/><circle class="halo" style="--e:-${i * .37}s" cx="${x}" cy="${y}" r="27" fill="url(#es)"/><path d="M${x - 4} ${y - 21}h8v6h-8z" fill="#d9b979"/><circle cx="${x}" cy="${y}" r="16.5" fill="url(#b${col})"/><ellipse cx="${x - 5.5}" cy="${y - 7}" rx="4.5" ry="2.8" fill="#fff" opacity=".6" transform="rotate(-32 ${x - 5.5} ${y - 7})"/><path class="marca" transform="translate(${x - 7} ${y - 7}) scale(.58)" fill="#fff" d="${TRAZOS.corazon}"/></g></svg>`).firstElementChild;
     const abre = () => { if ($('.recuerdo', c.e)) return; vistas.add(i); g.classList.add('vista'); sonido.campana([0, 7, 12], .08, 523 * 2 ** ([0, 2, 4, 7, 9][i % 5] / 12)); cielo.chispas(innerWidth / 2, innerHeight * .4, 26, 5);
-      pista.textContent = vistas.size === T.esferas.length ? 'Ya encontraron todos los recuerdos del árbol.' : `${vistas.size} de ${T.esferas.length} recuerdos encontrados`;
-      const previas = T.esferas.slice(0, i).filter(o => o.foto === E.foto).length, fo = E.foto.includes('/') ? elige([E.foto], 1)[0] : elige([E.foto], 9)[previas % Math.max(1, (G[E.foto] || []).length)], r = h('div.recuerdo', { onclick: e => { if (e.target === r) r.remove(); } }, h('div.polaroid', null, foto(fo, { grande: true, ya: true }), h('p', null, E.texto)), h('button.bt.oro', { onclick: () => { r.remove(); g.focus?.({ preventScroll: true }); } }, 'Volver al árbol')); c.e.append(r); $('button', r).focus({ preventScroll: true }); };
+      pista.textContent = vistas.size === ESF.length ? voz2('Ya encontraste', 'Ya encontraron') + ' todos los recuerdos del árbol.' : `${vistas.size} de ${ESF.length} recuerdos encontrados`;
+      const previas = ESF.slice(0, i).filter(o => o.foto === E.foto).length, fo = E.foto.includes('/') ? elige([E.foto], 1)[0] : elige([E.foto], 9)[previas % Math.max(1, (G[E.foto] || []).length)], r = h('div.recuerdo', { onclick: e => { if (e.target === r) r.remove(); } }, h('div.polaroid', null, foto(fo, { grande: true, ya: true }), h('p', null, E.texto)), h('button.bt.oro', { onclick: () => { r.remove(); g.focus?.({ preventScroll: true }); } }, 'Volver al árbol')); c.e.append(r); $('button', r).focus({ preventScroll: true }); };
     g.addEventListener('click', abre); g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); abre(); } }); s.append(g);
   });
   c.e.append(barra('Nuestro árbol de recuerdos', c), pista, h('div.arbol-e', null, s));
@@ -853,8 +857,8 @@ function razones(cuales) {
 /* Gran final */
 const FORMA = ['..##...##..', '.####.####.', '###########', '###########', '###########', '.#########.', '..#######..', '...#####...', '....###....', '.....#.....'];
 async function final() {
-  const F = T.final, c = capa('.final', 'La última sorpresa', () => { voz?.pause(); sonido.baja(false); sonido.pon(T.perfiles[perfil].musica, !sonido.a.paused); }); let voz; $('#reproductor').classList.add('oculto'); cielo.tema(perfil === 'dos' ? 'dos' : 'familia'); cielo.arriba(true); sonido.pon(principal(), !sonido.a.paused);
-  const todas = elige(['familia', 'pareja', 'papa-dos', 'uno', 'dos', 'navidad'], 70), mos = h('div.mosaico'), tes = []; let k = 0, salta = false;
+  const F = { ...T.final, ...S1().final }, c = capa('.final', 'La última sorpresa', () => { voz?.pause(); sonido.baja(false); }); let voz; $('#reproductor').classList.add('oculto'); cielo.tema(perfil === 'dos' ? 'dos' : 'familia'); cielo.arriba(true);
+  const todas = elige(S1().mosaico || ['familia', 'pareja', 'papa-dos', 'uno', 'dos', 'navidad'], 70), mos = h('div.mosaico'), tes = []; let k = 0, salta = false;
   for (const f of FORMA) for (const x of f) { if (x === '.') mos.append(h('span')); else { const e = todas.length ? foto(todas[k++ % todas.length], { ya: true, clase: 'mini' }) : h('div.foto', { css: { background: 'var(--rojo)' } }); mos.append(e); tes.push(e); } }
   const p1 = h('div.paso.ve', null, mos), los3 = elige([F.foto], 1)[0], pal = h('div.palabras', { 'aria-live': 'polite' }), p2 = h('div.paso', null, foto(los3, { grande: true, ya: true, clase: 'los3' }), pal), p3 = h('div.paso.creditos');
   const om = h('button.bt.vela.omitir', { onclick: () => { salta = true; } }, 'Omitir', ico('salta')), cer = h('div.barra', null, h('span'), h('button.red', { 'aria-label': 'Cerrar', onclick: () => c.cierra() }, ico('x'))); c.e.append(p1, p2, p3, cer, om);
@@ -865,7 +869,7 @@ async function final() {
   if (D.voz.final) { voz = new Audio(await recurso(D.voz.final)); sonido.baja(true); voz.onended = () => sonido.baja(false); voz.play().catch(() => sonido.baja(false)); }
   for (const [j, l] of F.lineas.entries()) { if (!c.vivo) return; if (j === 2) pal.replaceChildren(); pal.append(h('p', null, l)); await e(Math.max(6000, 3600 + l.length * 75)); if (salta) break; }
   if (!c.vivo) return; await e(1500); const luz = h('div.rayo.ya', { css: { 'z-index': 45 } }); document.body.append(luz); setTimeout(() => luz.remove(), 2700); sonido.campana([0, 4, 7, 12, 16, 19, 24], .12, 392); await espera(quieto ? 60 : 1300); if (!c.vivo) return; om.remove(); p2.classList.remove('ve');
-  p3.append(h('h2.may', null, F.navidad), ...F.nombres.map(([a, b]) => h('div', null, h('h3.may', null, a), h('p', null, b))), h('p.amo.may', null, ico('corazon', 'corazon'), h('span', null, F.amo), ico('corazon', 'corazon')), h('p', null, F.cierre), h('p.rubrica', null, F.firma), h('p', null, F.rol), h('button.bt.oro', { css: { 'margin-top': '16px' }, onclick: () => { c.cierra(); scrollTo(0, 0); misterio(arranque); } }, ico('otra'), 'Volver a vivirlo todo'));
+  p3.append(h('h2.may', null, F.navidad), ...F.nombres.map(([a, b]) => h('div', null, h('h3.may', null, a), h('p', null, b))), h('p.amo.may', null, ico('corazon', 'corazon'), h('span', null, F.amo), ico('corazon', 'corazon')), h('p', null, F.cierre), h('p.rubrica', null, F.firma), F.rol ? h('p', null, F.rol) : '', h('button.bt.oro', { css: { 'margin-top': '16px' }, onclick: () => { c.cierra(); scrollTo(0, 0); misterio(arranque); } }, ico('otra'), 'Volver a vivirlo todo'));
   [...p3.children].forEach((x, i) => x.style.setProperty('--i', i)); p3.classList.add('ve');
   for (let i = 0; i < 4 && c.vivo; i++) { cielo.chispas(innerWidth * (.2 + Math.random() * .6), innerHeight * (.2 + Math.random() * .3), 50, 7); await espera(900); }
 }
@@ -874,22 +878,23 @@ async function final() {
 function muestraMusica() { const r = $('#reproductor'); if (!D.musica.length) return; r.hidden = false; if (!r.firstChild) montaMusica(r); }
 function montaMusica(r) {
   const min = s => `${s / 60 | 0}:${String(s % 60 | 0).padStart(2, '0')}`, toca = h('button.red.toca', { onclick: () => { sonido.pista ? sonido.alterna() : sonido.pon(T.perfiles[perfil].musica); } }), nom = h('b'), rel = h('span'), av = h('input', { type: 'range', id: 'avance', min: 0, max: 1000, value: 0, 'aria-label': 'Avance de la canción', oninput: () => { if (sonido.a.duration) sonido.a.currentTime = av.value / 1000 * sonido.a.duration; } }), vol = h('input.vol', { type: 'range', id: 'volumen', min: 0, max: 100, value: sonido.vol * 100, 'aria-label': 'Volumen', oninput: () => sonido.volumen(vol.value / 100) }), mu = h('button.red', { onclick: () => sonido.calla() }); let ult = '';
-  const pinta = () => { const a = sonido.a, d = a.duration || 0, est = `${a.paused}|${sonido.mudo}|${sonido.pista?.id}`; if (est !== ult) { ult = est; toca.replaceChildren(ico(a.paused ? 'play' : 'pausa')); toca.setAttribute('aria-label', a.paused ? 'Reproducir música' : 'Pausar música'); mu.replaceChildren(ico(sonido.mudo ? 'mudo' : 'voz')); mu.setAttribute('aria-label', sonido.mudo ? 'Activar sonido' : 'Silenciar'); nom.textContent = (sonido.pista || D.musica[0]).titulo; } rel.textContent = d ? `${min(a.currentTime)} / ${min(d)}` : 'Música original'; if (document.activeElement !== av || a.paused === false) av.value = d ? a.currentTime / d * 1000 : 0; av.style.setProperty('--v', av.value / 10 + '%'); vol.style.setProperty('--v', vol.value + '%'); };
-  r.append(toca, h('div.pista', null, nom, av, rel), vol, mu, h('button.red', { 'aria-label': 'Siguiente canción', onclick: () => sonido.sigue() }, ico('salta'))); sonido.oye(pinta); pinta();
+  const pinta = () => { const a = sonido.a, d = a.duration || 0, est = `${a.paused}|${sonido.mudo}|${sonido.pista?.id}`; if (est !== ult) { ult = est; toca.replaceChildren(ico(a.paused ? 'play' : 'pausa')); toca.setAttribute('aria-label', a.paused ? 'Reproducir música' : 'Pausar música'); mu.replaceChildren(ico(sonido.mudo ? 'mudo' : 'voz')); mu.setAttribute('aria-label', sonido.mudo ? 'Activar sonido' : 'Silenciar'); nom.textContent = (sonido.pista || D.musica[0]).titulo; } rel.textContent = d ? `${min(a.currentTime)} / ${min(d)}` : ''; if (document.activeElement !== av || a.paused === false) av.value = d ? a.currentTime / d * 1000 : 0; av.style.setProperty('--v', av.value / 10 + '%'); vol.style.setProperty('--v', vol.value + '%'); };
+  r.append(toca, h('div.pista', null, nom, av, rel), vol, mu, D.musica.length > 1 ? h('button.red', { 'aria-label': 'Siguiente canción', onclick: () => sonido.sigue() }, ico('salta')) : ''); sonido.oye(pinta); pinta();
 }
 
 /* ───────── Arranque ───────── */
 let arranque;
 function principal() { return T.perfiles.familia.musica; }
-addEventListener('hashchange', () => { const p = leeEnlace().perfil; if (D && p && p !== arranque) { arranque = p === 'familia' ? undefined : p; while (pila.length) pila.at(-1).cierra(); misterio(arranque); } });
+addEventListener('hashchange', () => { const p = leeEnlace().perfil; if (D && p && p !== arranque) { arranque = p === 'familia' ? undefined : p; guarda.pon('perfil', p); while (pila.length) pila.at(-1).cierra(); misterio(arranque); } });
 (async () => {
   try {
-    const p = leeEnlace().perfil; arranque = p && p !== 'familia' ? p : undefined;
+    let p = leeEnlace().perfil; if (!document.getElementById('datos')) p ? guarda.pon('perfil', p) : p = guarda.lee('perfil'); // la pantalla de inicio recuerda de quién es
+    arranque = p && p !== 'familia' ? p : undefined;
     D = await carga(); T = D.textos; document.title = T.titulo_pestana; preparaFotos(); misterio(arranque);
     sonido.prepara(principal());
     if ('serviceWorker' in navigator && !document.getElementById('datos') && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(r => navigator.connection?.saveData || navigator.connection?.type === 'cellular' ? 0 : setTimeout(() => r.active.postMessage(Object.values(D.rutas).map(x => 'd/' + x + '.bin')), 9000)).catch(() => {});
   } catch (e) {
-    console.error(e); $('#v-carga')?.replaceChildren(h('p', { role: 'alert' }, e.message === 'inseguro' ? 'Abran este regalo en un navegador actualizado, desde el código QR.' : 'No pudimos abrir el regalo. Revisen la conexión a internet.'), h('button.bt.oro', { onclick: () => location.reload() }, 'Intentar otra vez'));
+    console.error(e); $('#v-carga')?.replaceChildren(h('p', { role: 'alert' }, e.message === 'inseguro' ? 'Este regalo necesita un navegador actualizado. Se abre desde el código QR.' : 'El regalo no pudo abrirse. Hace falta conexión a internet.'), h('button.bt.oro', { onclick: () => location.reload() }, 'Intentar otra vez'));
   }
 })();
 globalThis.__regalo = { lapso, suma }; // solo para las pruebas
