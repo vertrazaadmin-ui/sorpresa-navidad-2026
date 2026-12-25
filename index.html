@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="format-detection" content="telephone=no">
-<meta http-equiv="Content-Security-Policy" content="default-src &#x27;none&#x27;; script-src &#x27;sha256-qT8IOgk8UiTlyYUXQB4qOz2DIwXk0iMbCEKvDSxMtoM=&#x27;; style-src &#x27;unsafe-inline&#x27;; img-src &#x27;self&#x27; blob: data:; media-src blob:; font-src data:; connect-src &#x27;self&#x27;; manifest-src &#x27;self&#x27;; worker-src &#x27;self&#x27;; base-uri &#x27;none&#x27;; form-action &#x27;none&#x27;">
+<meta http-equiv="Content-Security-Policy" content="default-src &#x27;none&#x27;; script-src &#x27;sha256-eSh5c1JVHCX7Q6PQEADY7sjAU07gxw0nc/AF4M0SOhk=&#x27;; style-src &#x27;unsafe-inline&#x27;; img-src &#x27;self&#x27; blob: data:; media-src blob:; font-src data:; connect-src &#x27;self&#x27;; manifest-src &#x27;self&#x27;; worker-src &#x27;self&#x27;; base-uri &#x27;none&#x27;; form-action &#x27;none&#x27;">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icono-180.png">
 <link rel="icon" type="image/png" href="icono-192.png">
@@ -542,7 +542,7 @@ const sonido = (() => {
   const S = {
     a, fijo, get mudo() { return mudo; }, get vol() { return vol; }, get pista() { return pista; }, oye(f) { oyentes.push(f); },
     /** Debe llamarse dentro de un toque: despierta el audio del teléfono. */
-    despierta() { try { ctx ??= new (window.AudioContext || window.webkitAudioContext)(); ctx.resume(); } catch { /* sin Web Audio */ } if (pista && a.paused) { quiere = true; a.play().then(() => rampa(1600)).catch(() => {}); } },
+    despierta() { try { ctx ??= new (window.AudioContext || window.webkitAudioContext)(); ctx.resume(); } catch { /* sin Web Audio */ } if (pista && a.paused) { quiere = true; a.play().then(() => rampa(1600)).catch(() => {}); } else if (!pista) { a.src = URL.createObjectURL(new Blob([deB64('UklGRiwAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQgAAACAgICAgICAgA==')], { type: 'audio/wav' })); a.play().catch(() => {}); } },
     async pon(id, toca = true) {
       const p = D.musica.find(m => m.id === id); if (!p) return; const yo = ++turno;
       if (pista !== p) { const u = await recurso(p.id).catch(() => null); if (!u || yo !== turno) return; pista = p; if (!fijo) a.volume = 0; a.src = u; }
@@ -641,7 +641,7 @@ function misterio(directo) {
     await espera(quieto ? 50 : 900); boton.classList.add('ver'); listo = true;
   })();
   async function abrir() {
-    if (hecho) return; hecho = true; sonido.despierta(); sonido.pon('familia'); sonido.campana([0, 4, 7, 12, 16, 19], .11, 523);
+    if (hecho) return; hecho = true; sonido.despierta(); sonido.pon(principal()); sonido.campana([0, 4, 7, 12, 16, 19], .11, 523);
     regalo.classList.add('abre'); boton.style.visibility = 'hidden';
     const r = regalo.getBoundingClientRect(); cielo.chispas(r.left + r.width / 2, r.top + r.height * .4, 110, 9);
     const l = h('div.rayo.ya'); document.body.append(l); setTimeout(() => l.remove(), 2700);
@@ -850,7 +850,7 @@ function razones(cuales) {
 /* Gran final */
 const FORMA = ['..##...##..', '.####.####.', '###########', '###########', '###########', '.#########.', '..#######..', '...#####...', '....###....', '.....#.....'];
 async function final() {
-  const F = T.final, c = capa('.final', 'La última sorpresa', () => { voz?.pause(); sonido.baja(false); sonido.pon(T.perfiles[perfil].musica, !sonido.a.paused); }); let voz; $('#reproductor').classList.add('oculto'); cielo.tema(perfil === 'dos' ? 'dos' : 'familia'); cielo.arriba(true); sonido.pon('familia', !sonido.a.paused);
+  const F = T.final, c = capa('.final', 'La última sorpresa', () => { voz?.pause(); sonido.baja(false); sonido.pon(T.perfiles[perfil].musica, !sonido.a.paused); }); let voz; $('#reproductor').classList.add('oculto'); cielo.tema(perfil === 'dos' ? 'dos' : 'familia'); cielo.arriba(true); sonido.pon(principal(), !sonido.a.paused);
   const todas = elige(['familia', 'pareja', 'papa-dos', 'uno', 'dos', 'navidad'], 70), mos = h('div.mosaico'), tes = []; let k = 0, salta = false;
   for (const f of FORMA) for (const x of f) { if (x === '.') mos.append(h('span')); else { const e = todas.length ? foto(todas[k++ % todas.length], { ya: true, clase: 'mini' }) : h('div.foto', { css: { background: 'var(--rojo)' } }); mos.append(e); tes.push(e); } }
   const p1 = h('div.paso.ve', null, mos), los3 = elige([F.foto], 1)[0], pal = h('div.palabras', { 'aria-live': 'polite' }), p2 = h('div.paso', null, foto(los3, { grande: true, ya: true, clase: 'los3' }), pal), p3 = h('div.paso.creditos');
@@ -877,12 +877,13 @@ function montaMusica(r) {
 
 /* ───────── Arranque ───────── */
 let arranque;
+function principal() { return T.perfiles.familia.musica; }
 addEventListener('hashchange', () => { const p = leeEnlace().perfil; if (D && p && p !== arranque) { arranque = p === 'familia' ? undefined : p; while (pila.length) pila.at(-1).cierra(); misterio(arranque); } });
 (async () => {
   try {
     const p = leeEnlace().perfil; arranque = p && p !== 'familia' ? p : undefined;
     D = await carga(); T = D.textos; document.title = T.titulo_pestana; preparaFotos(); misterio(arranque);
-    sonido.prepara('familia');
+    sonido.prepara(principal());
     if ('serviceWorker' in navigator && !document.getElementById('datos') && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(r => navigator.connection?.saveData || navigator.connection?.type === 'cellular' ? 0 : setTimeout(() => r.active.postMessage(Object.values(D.rutas).map(x => 'd/' + x + '.bin')), 9000)).catch(() => {});
   } catch (e) {
     console.error(e); $('#v-carga')?.replaceChildren(h('p', { role: 'alert' }, e.message === 'inseguro' ? 'Abran este regalo en un navegador actualizado, desde el código QR.' : 'No pudimos abrir el regalo. Revisen la conexión a internet.'), h('button.bt.oro', { onclick: () => location.reload() }, 'Intentar otra vez'));

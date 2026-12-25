@@ -1,5 +1,5 @@
 // Conserva el regalo en el teléfono para abrirlo sin internet. Solo guarda archivos cifrados y la página vacía.
-const CAJA = 'regalo-d04d174bba', BASE = ['./', 'd/indice.bin'];
+const CAJA = 'regalo-f03c5c98e6', BASE = ['./', 'd/indice.bin'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CAJA).then(c => c.addAll(BASE)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n.startsWith('regalo-') && n !== CAJA).map(n => caches.delete(n)))).then(() => self.clients.claim())));
 self.addEventListener('message', e => { if (Array.isArray(e.data)) e.waitUntil(caches.open(CAJA).then(async c => { for (const u of e.data) if (!await c.match(u)) await c.add(u).catch(() => {}); })); });
