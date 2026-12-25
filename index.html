@@ -106,7 +106,7 @@ p{text-wrap:pretty}
 /* Escena 2: introducción */
 #v-intro .cuadro{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:16px;padding:24px;opacity:0;pointer-events:none}
 #v-intro .cuadro.ya{animation:cuadro var(--d) both}
-@keyframes cuadro{0%{opacity:0;transform:scale(.94);filter:blur(10px)}12%{opacity:1;filter:blur(0)}90%{opacity:1;transform:scale(1.03)}100%{opacity:0;transform:scale(1.07);filter:blur(6px)}}
+@keyframes cuadro{0%{opacity:0;transform:scale(.96)}12%{opacity:1}90%{opacity:1;transform:scale(1.03)}100%{opacity:0;transform:scale(1.05)}}
 #v-intro .cuadro.queda{animation-name:cuadroq}
 @keyframes cuadroq{0%{opacity:0;transform:scale(.94);filter:blur(10px)}30%,100%{opacity:1;transform:none;filter:blur(0)}}
 #v-intro .n{font:500 clamp(1.3rem,6vw,2.1rem)/1.2 var(--t);color:var(--oro)}
@@ -124,7 +124,7 @@ p{text-wrap:pretty}
 #v-perfiles{gap:34px}
 #v-perfiles h1{font-size:clamp(1.65rem,7vw,2.7rem);max-width:13em}
 .quienes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 18px;width:min(420px,100%)}
-.quienes button{display:grid;justify-items:center;gap:4px;animation:sube .8s both}
+.quienes button{display:grid;justify-items:center;align-content:start;gap:4px;animation:sube .8s both}
 .quienes button:nth-child(2){animation-delay:.12s}.quienes button:nth-child(3){animation-delay:.24s;grid-column:1/-1}
 .quienes .foto{width:100%;max-width:178px;aspect-ratio:1;border-radius:22px;margin-bottom:8px;box-shadow:0 0 0 2px var(--linea),0 18px 44px rgba(0,0,0,.5);transition:transform .35s var(--suaviza),box-shadow .35s}
 .quienes button:nth-child(3) .foto{max-width:270px;aspect-ratio:16/10}
